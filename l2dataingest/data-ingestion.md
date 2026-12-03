@@ -1,190 +1,78 @@
-# Data Ingestion Configuration
+# Configure data ingestion
 
-## Introduction
+Estimated time: 15-30 minutes. Complete [Lab 1](../l1deploy/deploying.md) first.
 
-In this section we will review Data Ingestion application that was deployed with "Resource Manager" in previous lab.
+The included UDP decoders support **F1 2021 and F1 2022** only. Configure the game to send the matching packet format to the VM public IP on UDP **20777**. The stack's `local_cidr_block` must match the game's public egress IP.
 
-Optionally you can run Data Ingestion locally on an edge devices like Raspberry Pi.
+![Ingestion flow from the game through RabbitMQ and the database consumer into ADB and APEX](images/flow.png)
 
-Estimated Lab Time: 10 minutes
+## Task 1: Install
 
-### Objectives
+Wait for Resource Manager Apply to finish successfully and for any other package installation to finish. SSH to the VM with your supplied key, then run:
 
-In this workshop, you will learn about:
+```bash
+cd /home/opc/FormulaPi_Lab1_deployment/l2dataingest/scripts
+bash bin/install_di.sh
+```
 
-* F1 data packets high level flow
-* Local Data Ingestion setup guide
+The stack has placed the ingestion source and `Wallet.zip` here. Installation uses Python 3.11, an isolated virtual environment and signed Team RabbitMQ repositories on Oracle Linux 8/9 x86_64. Enter a RabbitMQ username/password when prompted. The installer creates systemd units but leaves ingestion stopped until you configure it.
 
-### Prerequisites
+The installer configures a durable `PacketData` queue. Producer messages are persistent; the consumer acknowledges a message after successful forwarding and requeues failed writes.
 
-This lab assumes you have:
+## Task 2: Configure
 
-* An Oracle Cloud account
-* All previous labs successfully completed
-* (Optional) Edge device like Raspberry Pi
+Edit the generated `f1store.yaml` and set:
 
-### Data Flow
+- `gamehost`: a stable unique simulator identifier, used as the leaderboard driver label.
+- `devicename`, `version` (2021 or 2022) and `hometrack`.
+- `rabbitmq.properties.rmqusername` and `rmqpassword`: the credentials entered during install.
+- `oracledb.properties.dbusername`, `dbpassword`, `dburl`: the schema credentials and wallet TNS alias, for example `f1simdb_low`.
+- `oracledb.properties.dbwalletpassword`: the password used to generate the wallet; the stack uses its database ADMIN password for this.
+- Optional `leaderboard`, `registration` and `runningguide` URLs.
 
-![Data Flow](images/flow.png)  
+Set configuration permissions with `chmod 600 f1store.yaml`. The APEX workspace password can differ after its first-login change; ingestion continues to use the database schema password. The database adapter uses python-oracledb Thin mode and `Wallet/ewallet.pem`; no Instant Client is required. `f1env.sh` sets `TNS_ADMIN` to that directory. Old wallets without a PEM file must be regenerated from OCI.
 
-### Official Data Packet definition
+## Task 3: Start and verify
 
-For latest packet definition please visit [here](https://racinggames.gg/f1/f1-22-update-117-patch-notes/)
+```bash
+bash bin/start.sh
+sudo systemctl status f1sim-producer f1sim-consumer rabbitmq-server
+sudo journalctl -u f1sim-producer -u f1sim-consumer -f
+```
 
-## Task 1: Log in to your VM via SSH
+Drive a complete valid lap. Confirm LAPTIME records appear in the database and the corresponding track/year appears in APEX. Failed database forwarding leaves the message queued for retry. Delivery is at least once: a connection failure after a committed insert can produce duplicates; packet-level deduplication is not included.
 
-1. In Cloud Console navigate to _Instance_ and _Compute_
-2. Copy IP address
-   ![instance](images/instance.png)  
-3. Log in using Cloud Shell or other ssh client
+To run the bundled synthetic end-to-end smoke replay from the VM, use `dev/bin/python test/smoke_replay.py 127.0.0.1 --version 2022`. It sends a session and a complete valid lap using the bundled packet layout. Match the version to `f1store.yaml`; the tool also supports 2021. Synthetic data is for validation, not real race results.
 
-## Task 2: Data Ingestion configuration and authentication
+To replay trusted packet recordings, run `test/main.py` against the directory containing your recordings. A recording dataset is not bundled with the lab.
 
-1. In terminal Run:  
+## Optional local administration UI
 
-      ```bash
-      <copy>$F1SIM_HOME/bin/install_di.sh</copy>
-      ```
+The Flask administration UI has no authentication and binds to **127.0.0.1:8080**. Start it with `sudo systemctl start f1sim-webserver`, then use an SSH tunnel from your computer:
 
-    ![yaml](images/install.gif)
+```bash
+ssh -L 8080:127.0.0.1:8080 -i ~/.ssh/yourkey opc@YOUR_VM_IP
+```
 
-2. Add your Python version i.e. `3.9`  
-   ![yaml](images/python.gif)  
-3. Create RabbitMQ login and password (We will need them later)  
-   ![yaml](images/messaging.gif)
-4. Once completed duplicate _f1store.yaml.template_
+Open `http://127.0.0.1:8080` locally. Do not expose the configuration/control UI on a public security rule. The main leaderboard is served separately by APEX.
 
-      ```bash
-      <copy>cp f1store.yaml.template f1store.yaml</copy>
-      ```
+For the optional 3D model viewer, run `dev/bin/python bin/install_visual_assets.py` on the VM. Large model binaries are excluded from the Resource Manager ZIP to stay within its upload limit; this utility downloads the original models from a pinned repository commit and checks their SHA-256 hashes.
 
-5. Configure _f1store.yaml_ with text editor like vim or nano  
+## Optional edge device
 
-      ```bash
-      <copy>vim f1store.yaml</copy>
-      ```
+On a supported 64-bit Linux edge device, copy this repository's `l2dataingest/scripts` directory and an OCI wallet. Install Python 3.11+ and a RabbitMQ build supported by your OS/architecture, then run these commands from the copied scripts directory:
 
-6. Add following to your .yaml config file:
-   1. _gamehost_ - string
-   2. _devicename_ - string
-   3. _version_ - integer game packet configuration
-    ![yaml](images/yaml.gif)  
-   4. Add RabbitMQ details from step 5 _rmqusername_, _rmqpassword_
-    ![rabbit](images/rabbit.gif)  
-   5. _dbusername_ - from your stack
-   6. _dbpassword_ - from your stack
-   7. _dbwalletpassword_ - from your stack
-   8. _dburl_ in Cloud Shell Run
+```bash
+bash bin/setup_env.sh
+bash bin/setup_wallet.sh -d "$PWD" -w "$PWD/Wallet.zip"
+bash bin/setup_rabbitmq.sh
+bash bin/setup_service.sh
+```
 
-      ```bash
-      <copy>cat Wallet/tnsnames.ora</copy>
-      ```
+Configure `f1store.yaml` as above, then start the services with `bash bin/start.sh`. The automated RPM installer targets x86_64 Oracle Linux; it does not provision an ARM broker. Install and maintain the edge device OS separately from this cloud stack.
 
-    ![tns](images/tns.png)
+## Replace a wallet
 
-7. To start services:
+Download a current wallet from the ADB instance. Stop the producer and consumer, replace `Wallet.zip`, run `bash bin/setup_wallet.sh -d "$PWD" -w "$PWD/Wallet.zip"`, update `dbwalletpassword` if the wallet password changed, and restart the services. Run these commands from the ingestion scripts directory.
 
-      ```bash
-      <copy>./bin/start.sh</copy>
-      ```
-
-   ![start](images/start.png)  
-
-## Task 3: Adding test data
-
-1. Next, let's load test data:
-
-      ```bash
-      <copy>cd test/data && tar xzvf hol-data.tar.gz && cd ../.. && . f1env.sh && python3.9 test/main.py localhost test/data/miami</copy>
-      ```
-
-You may now **proceed to the next lab**
-
-## (Optional)Task: Setting up Edge Device
-
-### Requirements
-
-* Edge device with aarch64 OS architecture
-* Autonomous Database provisioned and associated wallet file
-* Oracle Instant Client installation
-* Python 3+ (Tested with Python 3.8)
-* Raspberry Pi 3/4/400 with Raspbian 64bits flashed on a 32Gb micro-sd card
-* RabbitMQ (if Store And Forward is preferred)
-* Linux-based (as the scripts have been run with Ubuntu / Oracle Linux)
-
-#### Installing 64bit OS on Rasperry Pi
-
-   1. Download Raspberry  [PI Imager](https://www.raspberrypi.com/software/) and install it locally 
-   1. Download the [aarch64 OS image](https://downloads.raspberrypi.org/raspios_arm64/images/raspios_arm64-2022-09-26/2022-09-22-raspios-bullseye-arm64.img.xz)
-   1. Attach the SD Card to the your machine to image.
-   1. Start the PI Imager
-   1. Choose OS with "Use Custom OS" and select the downloaded image.
-   1. Choose Storage and select the SD Card
-   1. Configure Advanced Options
-   1. Setup name of your device
-   1. Setup username as "oracle"
-   1. Set password
-   1. Enable SSH
-   1. Enable WIFI
-   1. Set Locale
-   1. Save and Write Image to SD Card
-
-#### Installing Data Ingestion Application
-
-1. SSH into your Raspberry Pi
-2. Git clone Data Ingestion engine to your Raspberry Pi from: `https://git.opcvr.tech/esports/dataingestion`
-3. Checkout to Pi Branch
-4. Download wallet (eg _Wallet_ATP.zip_) and copy wallet zip file into $F1SIM_HOME
-5. Run  
-
-      ```bash
-      <copy>$F1SIM_HOME/bin/install_pi.sh</copy>
-      ```
-
-6. Input _rmqusername_ amd _rmqpassword_ - we will need them later
-7. Copy $F1SIM_HOME/f1store.yaml.template as $F1SIM_HOME/f1store.yaml
-8. Update f1store.yaml with Autonomous Database details from lab 1
-
-* (Optional) Adjust _gamehost_ parameter for your host
-* (Optional) _device_ parameter to your device name
-* (Optional) _store_ parameter to how you want to process / save the data
-* Update _rmqusername_ from step 4
-* Update _rmqpassword_ from step 4
-* Update _dbwalletpassword_ from step 4
-
-#### Running services with webUI
-
-Navigate to `<raspberrypi IP address>` in web browser or open localhost
-
-#### Running services with CLI
-
-SSH to you Pi or open terminal on your raspberry pi
-
-1. To start UDP listener execute in terminal  
-
-      ```bash
-      <copy>sudo systemctl start f1sim-producer</copy>
-      ```
-
-2. To start a Rabbit MQ consumer  
-
-      ```bash
-      <copy>sudo systemctl start f1sim-consumer</copy>
-      ```
-
-3. To start a flask-based web application to support the running of the F1 Simulator  
-
-      ```bash
-      <copy>sudo systemctl start f1sim-webserver</copy>
-      ```
-
-To Monitor and Manage RabbitMQ use following commands  
-   `sudo rabbitmqctl list_queues` - to see how many messages on the _PacketData_ queue  
-   `sudo rabbitmqctl purge_queue PacketData` - to delete messages on the _PacketData_ queue  
-Or connect to `http://localhost:15672` (or remotely via the Pi's IP address), use your RMQ username / password to log into the management console
-
-## Acknowledgements
-
-- **Author/Contributors** -  Stuart Coggins, Wojciech Pluta, Jason Lowe
-- **Contributor** - Oracle LiveLabs Team
-- **Last Updated By/Date** - <Wojciech, May 2023>
+Continue to [Lab 3: APEX](../l3apex/import-custom-apex-app.md).

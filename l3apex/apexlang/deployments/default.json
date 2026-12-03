@@ -1,0 +1,15 @@
+{
+  "app": {
+    "id": 100,
+    "runtime": {
+      "debugging": true
+    },
+    "alias": "LIVELAPS-100",
+    "databaseSession": {
+      "parsingSchema": "SIMUSER"
+    }
+  },
+  "workspace": {
+    "name": "LIVELAPS"
+  }
+}

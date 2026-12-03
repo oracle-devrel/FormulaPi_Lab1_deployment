@@ -1,27 +1,20 @@
-######################################################################################################
-# Identity and access parameters
-######################################################################################################
-api_fingerprint = ""
-api_private_key_path = ""
-region = ""
-home_region = ""
-tenancy_ocid = ""
-user_ocid = ""
-compartment_ocid = ""
-
-######################################################################################################
-# General Configuration
-######################################################################################################
-package_baseurl = ""
-package_install = ""
-customer_contacts = "demo@withoracle.cloud"
-INSTALL_HOME = ".local"
-
-######################################################################################################
-# Autonomous Datbase Configuration
-######################################################################################################
-ADB_NAME = ""
-IS_FREE_TIER = false
-autonomous_database_type = ""
-autonomous_database_cpu_core_count = 1
-autonomous_database_data_storage_size_in_tbs = 1
+# Authenticate with an OCI CLI profile (~/.oci/config), instance principal,
+# or Resource Manager resource principal; never put private keys here.
+region = "ap-sydney-1"
+tenancy_ocid = "ocid1.tenancy.oc1..REPLACE"
+compartment_ocid = "ocid1.compartment.oc1..REPLACE"
+source_ocid = "ocid1.image.oc1.REPLACE" # Oracle Linux 8, x86_64, matching VM shape
+ssh_public_keys = "ssh-ed25519 REPLACE"
+local_cidr_block = "203.0.113.10/32" # Replace with the game's public egress IP
+# Include the Resource Manager worker egress for provisioning.
+ssh_cidr_block = "0.0.0.0/0"
+ADB_NAME = "f1simdb"
+db_version = "26ai" # Oracle AI Database 26ai
+IS_FREE_TIER = true # Fixed 2 ECPUs and 20 GB
+# Paid database with the same starting capacity:
+# IS_FREE_TIER = false
+# autonomous_database_compute_model = "ECPU"
+# autonomous_database_compute_count = 2
+# autonomous_database_data_storage_size_in_gb = 20
+# Existing DB: create_database = false; database = "ocid1.autonomousdatabase..."
+# Supply ADMIN_PASSWORD and DB_PASSWORD securely.

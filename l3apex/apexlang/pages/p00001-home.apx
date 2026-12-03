@@ -1,0 +1,527 @@
+page 1 (
+    name: Home
+    alias: HOME
+    title: Livelaps HOL
+    appearance {
+        pageTemplate: @/standard
+        templateOptions: #DEFAULT#
+    }
+    security {
+        authorizationScheme: @authenticated-users
+    }
+
+    region choose-track (
+        name: Choose Track
+        type: staticContent
+        layout {
+            sequence: 20
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+        }
+        advanced {
+            regionDisplaySelector: true
+        }
+    )
+
+    region instructions (
+        name: Instructions
+        type: staticContent
+        source {
+            htmlCode:
+                ```html
+                This page is a simple leaderboard
+                Choose a track and game version. Gamehost is optional; each host represents a driver in this lab.
+
+                Choose filters, then select Apply filters to update the leaderboard. Only valid laps with positive times are shown.
+                ```
+        }
+        layout {
+            sequence: 10
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+        }
+        advanced {
+            regionDisplaySelector: true
+        }
+    )
+
+    region leaderboard (
+        name: Leaderboard
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                WITH laps AS (
+                  SELECT l.ID, l."DATA$m_session" M_SESSION,
+                         l."DATA$m_gamehost" M_GAMEHOST, l."DATA$lap_num" M_LAP,
+                         l."DATA$sector1_in_ms" S1, l."DATA$sector2_in_ms" S2,
+                         l."DATA$sector3_in_ms" S3, l."DATA$lap_time_in_ms" LT
+                  FROM LAPTIME l
+                  WHERE l."DATA$m_trackid" = :P1_TRACK
+                    AND TO_CHAR(l."DATA$m_packet_format", 'FM9999') = :P1_GAME_VERSION
+                    AND (:P1_GAMEHOST IS NULL OR l."DATA$m_gamehost" = :P1_GAMEHOST)
+                    AND l."DATA$invalid_lap" = 0
+                    AND l."DATA$lap_time_in_ms" > 0
+                ), ranked AS (
+                  SELECT laps.*,
+                    RANK() OVER (ORDER BY LT) P,
+                    RANK() OVER (PARTITION BY M_GAMEHOST, M_SESSION ORDER BY LT) SESSION_RANK,
+                    RANK() OVER (PARTITION BY M_GAMEHOST ORDER BY LT) EVENT_RANK,
+                    RANK() OVER (PARTITION BY M_GAMEHOST ORDER BY LT) DRIVER_RANK,
+                    MIN(LT) OVER () BEST_LT,
+                    LAG(LT) OVER (ORDER BY LT, M_GAMEHOST, M_SESSION, M_LAP, ID) PREVIOUS_LT
+                  FROM laps
+                )
+                SELECT P, M_SESSION, M_LAP LAP, LT, SESSION_RANK, EVENT_RANK,
+                       DRIVER_RANK, UPPER(SUBSTR(M_GAMEHOST, 1, 3)) SHORT_DRIVER,
+                       'rbr' TEAM,
+                       TO_CHAR(TRUNC(LT / 60000), 'FM999990') || ':' ||
+                       TO_CHAR(MOD(LT, 60000) / 1000, 'FM00.000', 'NLS_NUMERIC_CHARACTERS=''.,''') LAP_TIME_DSP,
+                       TO_CHAR(S1 / 1000, 'FM999990.000', 'NLS_NUMERIC_CHARACTERS=''.,''') S1,
+                       TO_CHAR(S2 / 1000, 'FM999990.000', 'NLS_NUMERIC_CHARACTERS=''.,''') S2,
+                       TO_CHAR(S3 / 1000, 'FM999990.000', 'NLS_NUMERIC_CHARACTERS=''.,''') S3,
+                       CASE WHEN LT > BEST_LT THEN
+                         TO_CHAR((LT - BEST_LT) / 1000, 'FM999990.000', 'NLS_NUMERIC_CHARACTERS=''.,''') END GAP,
+                       CASE WHEN PREVIOUS_LT IS NOT NULL THEN
+                         TO_CHAR((LT - PREVIOUS_LT) / 1000, 'FM999990.000', 'NLS_NUMERIC_CHARACTERS=''.,''') END INTERVAL,
+                       M_GAMEHOST DRIVER
+                FROM ranked
+                ORDER BY LT, M_GAMEHOST, M_SESSION, M_LAP, ID
+                FETCH FIRST 20 ROWS ONLY
+                ```
+            pageItemsToSubmit: [
+                P1_GAMEHOST
+                P1_TRACK
+                P1_GAME_VERSION
+            ]
+        }
+        layout {
+            sequence: 30
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+        }
+        advanced {
+            regionDisplaySelector: true
+        }
+        reportLayout {
+            numberOfRows: 20
+        }
+        componentAppearance {
+            template: @/standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--altRowsDefault
+                t-Report--rowHighlight
+            ]
+        }
+        messages {
+            whenNoDataFound: No valid laps match these filters.
+        }
+
+        column DRIVER (
+            reportColumnQueryId: 16
+            derivedColumn: N
+            heading {
+                heading: Driver
+                alignment: center
+            }
+            layout {
+                sequence: 20
+            }
+            accessibility {
+                valueIdentifiesRow: true
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column DRIVER_RANK (
+            reportColumnQueryId: 7
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 60
+            }
+        )
+
+        column EVENT_RANK (
+            reportColumnQueryId: 6
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 50
+            }
+        )
+
+        column GAP (
+            reportColumnQueryId: 14
+            derivedColumn: N
+            heading {
+                heading: Gap
+                alignment: center
+            }
+            layout {
+                sequence: 90
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column INTERVAL (
+            reportColumnQueryId: 15
+            derivedColumn: N
+            heading {
+                heading: Interval
+                alignment: center
+            }
+            layout {
+                sequence: 100
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column LAP (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            heading {
+                heading: Lap
+                alignment: center
+            }
+            layout {
+                sequence: 30
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column LAP_TIME_DSP (
+            reportColumnQueryId: 10
+            derivedColumn: N
+            heading {
+                heading: Lap Time
+                alignment: center
+            }
+            layout {
+                sequence: 80
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column LT (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            heading {
+                heading: LT (ms)
+                alignment: center
+            }
+            layout {
+                sequence: 150
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column M_SESSION (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 170
+            }
+        )
+
+        column P (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: P
+                alignment: center
+            }
+            layout {
+                sequence: 10
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S1 (
+            reportColumnQueryId: 11
+            derivedColumn: N
+            heading {
+                heading: S1
+                alignment: center
+            }
+            layout {
+                sequence: 110
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S2 (
+            reportColumnQueryId: 12
+            derivedColumn: N
+            heading {
+                heading: S2
+                alignment: center
+            }
+            layout {
+                sequence: 120
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S3 (
+            reportColumnQueryId: 13
+            derivedColumn: N
+            heading {
+                heading: S3
+                alignment: center
+            }
+            layout {
+                sequence: 130
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column SESSION_RANK (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 40
+            }
+        )
+
+        column SHORT_DRIVER (
+            reportColumnQueryId: 8
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 160
+            }
+        )
+
+        column TEAM (
+            reportColumnQueryId: 9
+            derivedColumn: N
+            heading {
+                heading: Team
+                alignment: center
+            }
+            layout {
+                sequence: 140
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+    )
+
+    region livelaps-hol (
+        name: Livelaps HOL
+        type: staticContent
+        layout {
+            sequence: 10
+            slot: breadcrumbBar
+        }
+        appearance {
+            template: @/hero
+            templateOptions: #DEFAULT#
+        }
+        image {
+            fileUrl: #APP_FILES#icons/app-icon-512.png
+        }
+    )
+
+    region sql (
+        name: SQL
+        type: staticContent
+        source {
+            htmlCode:
+                ```html
+                <pre><code>WITH laps AS (
+                  SELECT l.ID, l.&quot;DATA$m_session&quot; M_SESSION,
+                         l.&quot;DATA$m_gamehost&quot; M_GAMEHOST, l.&quot;DATA$lap_num&quot; M_LAP,
+                         l.&quot;DATA$sector1_in_ms&quot; S1, l.&quot;DATA$sector2_in_ms&quot; S2,
+                         l.&quot;DATA$sector3_in_ms&quot; S3, l.&quot;DATA$lap_time_in_ms&quot; LT
+                  FROM LAPTIME l
+                  WHERE l.&quot;DATA$m_trackid&quot; = :P1_TRACK
+                    AND TO_CHAR(l.&quot;DATA$m_packet_format&quot;, &#x27;FM9999&#x27;) = :P1_GAME_VERSION
+                    AND (:P1_GAMEHOST IS NULL OR l.&quot;DATA$m_gamehost&quot; = :P1_GAMEHOST)
+                    AND l.&quot;DATA$invalid_lap&quot; = 0
+                    AND l.&quot;DATA$lap_time_in_ms&quot; &gt; 0
+                ), ranked AS (
+                  SELECT laps.*,
+                    RANK() OVER (ORDER BY LT) P,
+                    RANK() OVER (PARTITION BY M_GAMEHOST, M_SESSION ORDER BY LT) SESSION_RANK,
+                    RANK() OVER (PARTITION BY M_GAMEHOST ORDER BY LT) EVENT_RANK,
+                    RANK() OVER (PARTITION BY M_GAMEHOST ORDER BY LT) DRIVER_RANK,
+                    MIN(LT) OVER () BEST_LT,
+                    LAG(LT) OVER (ORDER BY LT, M_GAMEHOST, M_SESSION, M_LAP, ID) PREVIOUS_LT
+                  FROM laps
+                )
+                SELECT P, M_SESSION, M_LAP LAP, LT, SESSION_RANK, EVENT_RANK,
+                       DRIVER_RANK, UPPER(SUBSTR(M_GAMEHOST, 1, 3)) SHORT_DRIVER,
+                       &#x27;rbr&#x27; TEAM,
+                       TO_CHAR(TRUNC(LT / 60000), &#x27;FM999990&#x27;) || &#x27;:&#x27; ||
+                       TO_CHAR(MOD(LT, 60000) / 1000, &#x27;FM00.000&#x27;, &#x27;NLS_NUMERIC_CHARACTERS=&#x27;&#x27;.,&#x27;&#x27;&#x27;) LAP_TIME_DSP,
+                       TO_CHAR(S1 / 1000, &#x27;FM999990.000&#x27;, &#x27;NLS_NUMERIC_CHARACTERS=&#x27;&#x27;.,&#x27;&#x27;&#x27;) S1,
+                       TO_CHAR(S2 / 1000, &#x27;FM999990.000&#x27;, &#x27;NLS_NUMERIC_CHARACTERS=&#x27;&#x27;.,&#x27;&#x27;&#x27;) S2,
+                       TO_CHAR(S3 / 1000, &#x27;FM999990.000&#x27;, &#x27;NLS_NUMERIC_CHARACTERS=&#x27;&#x27;.,&#x27;&#x27;&#x27;) S3,
+                       CASE WHEN LT &gt; BEST_LT THEN
+                         TO_CHAR((LT - BEST_LT) / 1000, &#x27;FM999990.000&#x27;, &#x27;NLS_NUMERIC_CHARACTERS=&#x27;&#x27;.,&#x27;&#x27;&#x27;) END GAP,
+                       CASE WHEN PREVIOUS_LT IS NOT NULL THEN
+                         TO_CHAR((LT - PREVIOUS_LT) / 1000, &#x27;FM999990.000&#x27;, &#x27;NLS_NUMERIC_CHARACTERS=&#x27;&#x27;.,&#x27;&#x27;&#x27;) END INTERVAL,
+                       M_GAMEHOST DRIVER
+                FROM ranked
+                ORDER BY LT, M_GAMEHOST, M_SESSION, M_LAP, ID
+                FETCH FIRST 20 ROWS ONLY</code></pre>
+                ```
+        }
+        layout {
+            sequence: 40
+            slot: body
+        }
+        appearance {
+            template: @/collapsible
+            templateOptions: [
+                #DEFAULT#
+                js-useLocalStorage
+                is-collapsed
+                t-Region--scrollBody
+            ]
+        }
+        advanced {
+            regionDisplaySelector: true
+        }
+    )
+
+    pageItem P1_GAMEHOST (
+        type: selectList
+        label {
+            label: Gamehost
+            alignment: left
+        }
+        lov {
+            type: sqlQuery
+            sqlQuery: select distinct "DATA$m_gamehost" d, "DATA$m_gamehost" r from LAPTIME where "DATA$m_gamehost" is not null order by 1
+            nullDisplayValue: All gamehosts
+        }
+        layout {
+            sequence: 20
+            region: @choose-track
+            slot: regionBody
+            alignment: left
+            startNewRow: false
+        }
+        appearance {
+            template: @/optional-floating
+            templateOptions: #DEFAULT#
+        }
+    )
+
+    pageItem P1_GAME_VERSION (
+        type: selectList
+        label {
+            label: Game version
+            alignment: left
+        }
+        lov {
+            type: sqlQuery
+            sqlQuery: select distinct TO_CHAR("DATA$m_packet_format", 'FM9999') d, TO_CHAR("DATA$m_packet_format", 'FM9999') r from LAPTIME where "DATA$m_packet_format" is not null order by 1 desc
+            displayNullValue: false
+        }
+        layout {
+            sequence: 30
+            region: @choose-track
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/optional-floating
+            templateOptions: #DEFAULT#
+        }
+        default {
+            type: static
+            staticValue: 2022
+        }
+    )
+
+    pageItem P1_TRACK (
+        type: selectList
+        label {
+            label: Track
+            alignment: left
+        }
+        lov {
+            type: sqlQuery
+            sqlQuery: select distinct "DATA$m_trackid" d, "DATA$m_trackid" r from LAPTIME where "DATA$m_trackid" is not null order by 1
+            nullDisplayValue: Select a track
+        }
+        layout {
+            sequence: 10
+            region: @choose-track
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/optional-floating
+            templateOptions: #DEFAULT#
+        }
+    )
+
+    button apply-filters (
+        buttonName: APPLY_FILTERS
+        label: Apply filters
+        layout {
+            sequence: 40
+            region: @choose-track
+            slot: regionBody
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+            templateOptions: #DEFAULT#
+        }
+        behavior {
+            warnOnUnsavedChanges: doNotCheck
+        }
+    )
+
+)

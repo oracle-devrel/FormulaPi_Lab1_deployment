@@ -16,8 +16,5 @@
   <include file="vf1_lapframes_view.xml"/> 
   <include file="num_to_tod_function.xml"/> 
   <include file="flip_coord_function.xml"/> 
-  <include file="f1sim-session_pk_index.xml"/> 
-  <include file="idx_motion_1_index.xml"/> 
-  <include file="idx_lapdata_1_index.xml"/> 
-  <include file="idx_telemetry_1_index.xml"/>
+  <include file="current_indexes.xml"/>
 </databaseChangeLog> 

@@ -1,0 +1,25 @@
+name: Validate deployment and application
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.5.7'
+      - run: python -m pip install -r l2dataingest/scripts/requirements.txt
+      - run: python -m unittest discover -s tests -v
+      - run: python scripts/build_packages.py --check
+      - run: find l1deploy l2dataingest -name '*.sh' -print0 | xargs -0 -n1 bash -n
+      - run: terraform fmt -check -recursive
+        working-directory: l1deploy/terraform/f1-simulator-tf
+      - run: terraform init -backend=false -input=false -lockfile=readonly
+        working-directory: l1deploy/terraform/f1-simulator-tf
+      - run: terraform validate -no-color
+        working-directory: l1deploy/terraform/f1-simulator-tf

@@ -1,90 +1,28 @@
-# Low Code eSports Analytics with Oracle Resource Manager and APEX 
-Looking to gain a hands-on experience with Oracle technology? Look no further than the Formula Pi Demo Kit. In this lab, you'll deploy data ingestion infrastructure and low-code app through Oracle Resource Manager, configure your db connection, and personalize your front end dashboard by combining CSS and SQL. You'll also explore the use of Oracle's APEX tool to create a visually appealing and user-friendly dashboard for your eSports data. With its simplified development lifecycle and WYWASIG interface, APEX streamlines the development process, allowing you to focus on delivering a top-quality product that meets the needs of your users.
+# Low-code eSports analytics with OCI and APEX
 
-## FormulaPi kit lab structure:
-The hands-on lab will take you through the following steps:  
-        ***Lab 1*** - Deploying Infrastructure with Resource Manager  
-        ***Lab 2*** - Setting up the Data Ingestion Engine  
-        ***Lab 3*** - Exploring Data in APEX  
+This lab deploys a complete telemetry path for F1 2021 and F1 2022: UDP packets enter an Oracle Linux VM, RabbitMQ buffers them, a Python consumer writes them to Autonomous AI Database 26ai, and Oracle APEX presents a lap leaderboard.
 
-### Prerequisites
-* An Oracle Free Tier or Paid Cloud Account
-* [Familiarity with the OCI console](https://docs.oracle.com/en-us/iaas/Content/GSG/Concepts/console.htm)
+![Current FormulaPi deployment architecture](../l1deploy/images/architecture.png)
 
-## Task 1: Create your Free Trial Account
+## Before you begin
 
-If you already have a cloud account, skip to the **Get Started** section.
+- Use an existing OCI account, or start account registration from [Oracle Cloud Free Tier](https://www.oracle.com/cloud/free/). Follow the current registration prompts for your country.
+- Choose your tenancy's home region if using Always Free ADB, and confirm that 26ai and Always Free quota are available there. Always Free ADB has a fixed 2-ECPU/20-GB shape; a paid database can use the same starting capacity. The compute VM is a separate chargeable resource.
+- Use a compartment where you can create networking, compute and Autonomous AI Database resources. Have an SSH public key and your game's public egress IPv4 CIDR ready.
+- Choose an Oracle Linux 8 x86_64 image compatible with VM.Standard.E4.Flex. The VM default is 1 OCPU and 8 GB RAM; this VM metric is separate from database ECPUs.
+- Use an F1 game configured for the matching 2021 or 2022 UDP packet format. Send to the deployed VM's public IP, port 20777.
+- Use APEX 26.2.1 or newer for the application. The workshop imports the application manually through App Builder.
 
-1. Open up another browser window or tab to access the Oracle Cloud account registration form at [oracle.com/cloud/free](https://signup.cloud.oracle.com/)
+For account and database limits, see [Always Free Autonomous AI Database](https://docs.oracle.com/en-us/iaas/autonomous-database-serverless/doc/autonomous-always-free.html).
 
-    You will be presented with a registration page.
+## Complete the labs
 
-    ![Sign-up page](images/cloud-infrastructure.png)
+1. [Lab 1: Deploy infrastructure and the database model](../l1deploy/deploying.md). Resource Manager uses Terraform 1.5.x, installs the model through SQLcl 25.4 and Liquibase, and places ingestion source and the wallet on the VM.
+2. [Lab 2: Configure data ingestion](../l2dataingest/data-ingestion.md). Install RabbitMQ and the Python services, supply database/wallet credentials, and replay a valid lap.
+3. [Lab 3: Import and configure APEX](../l3apex/import-custom-apex-app.md). Upload the APEXlang ZIP directly, sign in, select filters and verify desktop/mobile behavior.
 
-2. Enter the following information to create your Oracle Cloud Free Tier Account.
-
-    * Choose your **Country**
-
-    * Enter your **Name** and **Email**
-
-3. Once you have entered a valid email address, select the **Verify my email** button. The screen will appear as follows after you select the button:
-
-    ![Email verification](images/verify-email.png)
-
-4. Go to your email. You will see an account validation email from Oracle in your inbox. The email will be similar to the following:
-
-    ![Verification message](images/verification-mail.png)
-
-5. Click the link (if possible) or copy and paste the link into your browser.
-
-6. Enter the following information to create your Oracle Cloud Free Tier account:
-
-    * Choose a **Password**
-
-    * Enter your **Company Name**
-
-    * Your **Cloud Account Name** will generate automatically based on your inputs. You can change that name by entering a new value. Remember what you wrote.  You'll need this name later to sign in.
-
-    * Choose a **Home Region**. our Home Region cannot be changed once you sign-up.
-
-    * Click **Continue**
-
-    ![Account Info](images/account-info.png)
-
-7. Enter your Address information and click **Continue**
-
-    ![Address info](images/free-tier-address.png)
-
-8. Choose your country and enter a mobile number for verification. Click the **Text me a code** button.
-
-    ![Country and Mobile](images/free-tier-address-2.png)
-
-9. Once you receive your code, enter it and click **Verify My Code**.
-
-    ![Verify account](images/free-tier-address-4.png)
-
-10. Click the **Add payment verification method** button.
-
-    ![Add payment](images/free-tier-payment-1.png)
-
-11. Choose the verification method. In this case, click the **Credit Card** button. Enter your information and payment details.
-
-    **_NOTE:_**This is a free credit promotion account. You will not be charged unless you elect to upgrade the account.
-
-    ![Payment verification](images/free-tier-payment-2.png)
-
-12. Once your payment verification is complete, review and accept the agreement by clicking the check box. Click the **Start my free trial** button.
-
-    ![Agreement](images/free-tier-agreement.png)
-
-13. Your account is provisioning and should be available soon! You might want to log out as you wait for your account to be provisioned. You'll receive two emails from Oracle: one will be the initial notification that provisioning is underway, and the second one will be about provisioning finishing up:
-
-    ![Final notification](images/account-provisioned.png)
-
-
-![Architecture](~/../../l1deploy/images/architecture.png)  
+For local builds and source checks, see the [repository README](../README.md#build-and-validate).
 
 ## Acknowledgements
- - **Author/Contributors** -  Stuart Coggins, Wojciech Pluta, Jason Lowe
- - **Contributor** - Oracle LiveLabs Team
-* **Last Updated By/Date** - <Wojciech, 05 2023>
+
+Original authors: Stuart Coggins, Wojciech Pluta, Jason Lowe and the Oracle LiveLabs team.

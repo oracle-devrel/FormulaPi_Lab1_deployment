@@ -11,7 +11,8 @@ class RabbitMQProducer(PacketWriter):
 
     def __init__(self, parameters):
         self.host = parameters['host']
-        self.connection = pika.BlockingConnection(pika.ConnectionParameters(host=self.host, heartbeat=600, blocked_connection_timeout=300))
+        self.credentials = pika.PlainCredentials(parameters['rmqusername'], parameters['rmqpassword'])
+        self.connection = pika.BlockingConnection(pika.ConnectionParameters(host=self.host, credentials=self.credentials, heartbeat=600, blocked_connection_timeout=300))
         self.channel = self.connection.channel()
         # declare our queues
         # self.channel.queue_declare(queue='PacketData')
@@ -30,7 +31,7 @@ class RabbitMQProducer(PacketWriter):
                     packet = data.pack()
                 else:
                     packet = data
-                properties = pika.BasicProperties(headers={'location': location})
+                properties = pika.BasicProperties(headers={'location': location}, delivery_mode=2)
                 self.channel.basic_publish(exchange='amq.topic', routing_key='', body=packet, properties=properties);
                 return 1
             except AMQPError as amqper:
@@ -39,14 +40,12 @@ class RabbitMQProducer(PacketWriter):
                     self.connection.close()
                 except:
                     pass
-                self.connection = pika.BlockingConnection(pika.ConnectionParameters(host=self.host, heartbeat=600, blocked_connection_timeout=300))
+                self.connection = pika.BlockingConnection(pika.ConnectionParameters(host=self.host, credentials=self.credentials, heartbeat=600, blocked_connection_timeout=300))
                 self.channel = self.connection.channel()
                 # declare our queues
                 # self.channel.queue_declare(queue='PacketData')
                 logging.info("Sending to RabbitMQ@" + self.host);
             except Exception as ex:
                 logging.error(ex)
-            except Error as er:
-                logging.error(er)
             retry = retry - 1
             logging.error("retries failed")

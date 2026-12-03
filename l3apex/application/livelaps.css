@@ -1,0 +1,23 @@
+/* LiveLaps: use Universal Theme and its bundled fonts/icons. */
+.t-Report-report {
+  font-variant-numeric: tabular-nums;
+  width: 100%;
+  border-collapse: collapse;
+}
+.t-Report-report thead th {
+  background: #15151e;
+  color: #fff;
+  border-bottom: 3px solid #c74634;
+}
+.t-Report-report tbody tr:first-child td {
+  font-weight: 700;
+}
+.t-Report-report td, .t-Report-report th {
+  padding: .75rem;
+  white-space: nowrap;
+}
+.time-purple { color: #8c27b0; font-weight: 700; }
+.time-yellow { color: #795400; }
+@media (max-width: 640px) {
+  .t-Report-report td, .t-Report-report th { padding: .5rem; }
+}

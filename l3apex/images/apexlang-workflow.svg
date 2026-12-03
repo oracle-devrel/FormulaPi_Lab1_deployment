@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1640" height="465" viewBox="0 0 1640 465" role="img" aria-labelledby="title desc">
+<title id="title">LiveLaps manual application import</title><desc id="desc">Workshop participants use App Builder to import the APEXlang ZIP; Lab 1 has already created the database model.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#087e8b"/></marker></defs>
+<rect width="1640" height="465" fill="white"/>
+<text x="35" y="43" font-family="Arial, sans-serif" font-size="30" font-weight="700" text-anchor="start" fill="#172b3a">LiveLaps manual application import</text>
+<text x="35" y="76" font-family="Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#526572">Workshop participants use App Builder to import the APEXlang ZIP; Lab 1 has already created the database model.</text>
+<rect x="30" y="160" width="235" height="175" rx="12" fill="#f3f8fa" stroke="#c3d2db" stroke-width="2"/>
+<text x="48" y="191" font-family="Arial, sans-serif" font-size="19" font-weight="700" text-anchor="start" fill="#172b3a">Download package</text>
+<text x="48" y="221" font-family="Arial, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#526572">l3apex/files/</text>
+<text x="48" y="246" font-family="Arial, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#526572">APEXapps.zip</text>
+<text x="48" y="271" font-family="Arial, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#526572">Keep the ZIP intact</text>
+<rect x="360" y="160" width="235" height="175" rx="12" fill="#f3f8fa" stroke="#c3d2db" stroke-width="2"/>
+<text x="378" y="191" font-family="Arial, sans-serif" font-size="19" font-weight="700" text-anchor="start" fill="#172b3a">Open App Builder</text>
+<text x="378" y="221" font-family="Arial, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#526572">Open stack apex_url</text>
+<text x="378" y="246" font-family="Arial, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#526572">Workspace: LIVELAPS</text>
+<text x="378" y="271" font-family="Arial, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#526572">Developer: SIMUSER</text>
+<rect x="690" y="160" width="235" height="175" rx="12" fill="#f3f8fa" stroke="#c3d2db" stroke-width="2"/>
+<text x="708" y="191" font-family="Arial, sans-serif" font-size="19" font-weight="700" text-anchor="start" fill="#172b3a">Import</text>
+<text x="708" y="221" font-family="Arial, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#526572">App Builder &gt; Import</text>
+<text x="708" y="246" font-family="Arial, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#526572">Upload APEXapps.zip</text>
+<text x="708" y="271" font-family="Arial, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#526572">REST enable if prompted</text>
+<rect x="1020" y="160" width="235" height="175" rx="12" fill="#f3f8fa" stroke="#c3d2db" stroke-width="2"/>
+<text x="1038" y="191" font-family="Arial, sans-serif" font-size="19" font-weight="700" text-anchor="start" fill="#172b3a">Install application</text>
+<text x="1038" y="221" font-family="Arial, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#526572">Select parsing schema</text>
+<text x="1038" y="246" font-family="Arial, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#526572">Choose unused app ID</text>
+<text x="1038" y="271" font-family="Arial, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#526572">Import Application</text>
+<rect x="1350" y="160" width="250" height="175" rx="12" fill="#f3f8fa" stroke="#c3d2db" stroke-width="2"/>
+<text x="1368" y="191" font-family="Arial, sans-serif" font-size="19" font-weight="700" text-anchor="start" fill="#172b3a">Run and customize</text>
+<text x="1368" y="221" font-family="Arial, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#526572">Run Application; sign in</text>
+<text x="1368" y="246" font-family="Arial, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#526572">Filters / desktop / mobile</text>
+<text x="1368" y="271" font-family="Arial, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#526572">App Builder CSS / SQL</text>
+<polyline points="265,245 360,245" fill="none" stroke="#087e8b" stroke-width="2.5" marker-end="url(#arrow)"/>
+<polyline points="595,245 690,245" fill="none" stroke="#087e8b" stroke-width="2.5" marker-end="url(#arrow)"/>
+<polyline points="925,245 1020,245" fill="none" stroke="#087e8b" stroke-width="2.5" marker-end="url(#arrow)"/>
+<polyline points="1255,245 1350,245" fill="none" stroke="#087e8b" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="35" y="395" font-family="Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#526572">The application includes its CSS and icons. A first-time workspace user changes their APEX password on login.</text>
+<text x="35" y="433" font-family="Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#526572">Database tables are deployed in Lab 1; the application ZIP supplies the APEX definition and static files.</text>
+</svg>

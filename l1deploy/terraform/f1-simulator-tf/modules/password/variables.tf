@@ -1,9 +1,9 @@
 variable "password" {
-  type = string
+  type      = string
   sensitive = true
-  default = ""
+  default   = ""
   validation {
-    condition = length(var.password) >= 0
+    condition     = length(var.password) >= 0
     error_message = "Password must be set with an appropriate length."
   }
 }
@@ -12,9 +12,9 @@ variable "length" {
 }
 variable "special_chars_enabled" {
   default = true
-  type = bool
+  type    = bool
 }
 variable "override_special" {
   default = "!#*-_=+:?"
-  type = string
+  type    = string
 }

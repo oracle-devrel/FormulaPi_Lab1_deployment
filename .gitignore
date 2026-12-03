@@ -33,4 +33,27 @@ Temporary Items
 .csr
 .pem
 
-.l1deploy/terraform/f1-simulator-tf-old.zip
+/l1deploy/terraform/f1-simulator-tf-old.zip
+# Generated packages, local credentials and tool caches
+/l1deploy/terraform/f1-simulator-tf/assets/
+/l2dataingest/scripts/dev/
+**/__pycache__/
+*.pyc
+*.tfvars
+!*.tfvars.example
+**/id_rsa
+**/Wallet/
+**/Wallet_*/
+!l1deploy/terraform/f1-simulator-tf/modules/wallet/
+**/Wallet*.zip
+**/wallet*.zip
+**/f1store.yaml
+**/f1env.sh
+dist/
+
+# Local Python environments and execution output
+.venv/
+venv/
+**/log/
+**/logs/
+*.log

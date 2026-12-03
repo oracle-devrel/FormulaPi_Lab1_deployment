@@ -1,7 +1,8 @@
 import sys
 import os
 import socket
-import cx_Oracle
+import oracledb as cx_Oracle
+import getpass
 import logging
 import json
 import pickle
@@ -238,15 +239,10 @@ def main():
     for i in HEADER_FIELD_TO_PACKET_TYPE:
         print(i,HEADER_FIELD_TO_PACKET_TYPE[i].size())
 
-    if sys.platform == 'win32':
-        cx_Oracle.init_oracle_client(lib_dir=os.getenv('ORACLE_HOME'))
 
-    dbusername = "anziot"
-    dbpassword = "6#VCJcR0mB!z9lb"
-    dburl = "fortatp_low"
-    # dbusername = "simdev"
-    # dbpassword = "W3lc0m3DEV123"
-    # dburl = "f1simtp_low"
+    dbusername = os.environ['DB_USER']
+    dbpassword = os.environ.get('DB_PASSWORD') or getpass.getpass('Database password: ')
+    dburl = os.environ['DB_DSN']
     poolsize = 1
     session_uid = None
     if len(sys.argv) >= 2:
@@ -254,10 +250,9 @@ def main():
     logging.debug(os.getenv("TNS_ADMIN"))
     logging.debug(dburl)
     logging.debug(dbusername)
-    logging.debug(dbpassword)
     logging.debug(poolsize)
     logging.info("Sending to " + dbusername+"@"+dburl);
-    pool = cx_Oracle.SessionPool(dbusername, dbpassword, dburl, min=poolsize, max=poolsize, increment=1, threaded=True,getmode=cx_Oracle.SPOOL_ATTRVAL_WAIT)
+    pool = cx_Oracle.create_pool(user=dbusername, password=dbpassword, dsn=dburl, min=poolsize, max=poolsize, increment=1, getmode=cx_Oracle.POOL_GETMODE_WAIT, config_dir=os.environ.get('TNS_ADMIN'), wallet_location=os.environ.get('TNS_ADMIN'), wallet_password=os.environ.get('DB_WALLET_PASSWORD'))
     pool.ping_interval = 120
     pool.timeout = 600
     logging.info('Connection successful.')
@@ -266,7 +261,7 @@ def main():
     connection.autocommit = True
     # connection.outputtypehandler = output_type_handler
     sessioncursor = cx_Oracle.Cursor(connection)
-    sessionstmt = 'select JSON_OBJECT(DATA) from "F1SIM-SESSION" l'
+    sessionstmt = 'select JSON_OBJECT(DATA) from "SESSION" l'
     if session_uid != None:
         sessionstmt = sessionstmt + ' where l."DATA".m_session = '+str(session_uid)
     sessioncursor.execute(sessionstmt)
@@ -281,7 +276,7 @@ def main():
         # print(sessionpacket)
         version = create_sessiondata_packet(sessionpacket)
         lapcursor = cx_Oracle.Cursor(connection)
-        lapcursor.execute('select JSON_OBJECT(DATA) from "F1SIM-LAPDATA" l WHERE l."DATA".m_session = '+str(sessionpacket["m_session"]))
+        lapcursor.execute('select JSON_OBJECT(DATA) from "LAPDATA" l WHERE l."DATA".m_session = '+str(sessionpacket["m_session"]))
         while True:
             lapdata = lapcursor.fetchone()
             if lapdata is None:
@@ -292,7 +287,7 @@ def main():
             # print(lappacket)
             create_lapdata_packet(lappacket,version)
         motioncursor = cx_Oracle.Cursor(connection)
-        motioncursor.execute('select JSON_OBJECT(DATA) from "F1SIM-MOTION" l WHERE l."DATA".m_session = '+str(sessionpacket["m_session"]))
+        motioncursor.execute('select JSON_OBJECT(DATA) from "MOTION" l WHERE l."DATA".m_session = '+str(sessionpacket["m_session"]))
         while True:
             motiondata = motioncursor.fetchone()
             if motiondata is None:
@@ -304,7 +299,7 @@ def main():
             # print(motionpacket)
             create_motiondata_packet(motionpacket,version)
         telemetrycursor = cx_Oracle.Cursor(connection)
-        telemetrycursor.execute('select JSON_OBJECT(DATA) from "F1SIM-TELEMETRY" l WHERE l."DATA".m_session = '+str(sessionpacket["m_session"]))
+        telemetrycursor.execute('select JSON_OBJECT(DATA) from "TELEMETRY" l WHERE l."DATA".m_session = '+str(sessionpacket["m_session"]))
         while True:
             telemetrydata = telemetrycursor.fetchone()
             if telemetrydata is None:
