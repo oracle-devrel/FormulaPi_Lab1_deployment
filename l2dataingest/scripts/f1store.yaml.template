@@ -1,6 +1,10 @@
 gamehost: tf
 devicename: default
 version: 2022
+hometrack: Miami
+leaderboard: ""
+registration: ""
+runningguide: ""
 
 # store: [none | oracledb | local | rabbitmq]
 # use none value for the store config if not wanting to save the data (but have an end-point and console debugging only)
@@ -18,7 +22,7 @@ rabbitmq:
   properties:
     host: "localhost"
     rmqusername: "opc"
-    rmqpassword: "oracle"
+    rmqpassword: "<choose-a-password>"
     #rmqusername: "<RMQ_USER>"
     #rmqpassword: "<RMQ_PASS>"
     lapdata_info: "lap"
@@ -33,13 +37,14 @@ oracledb:
   properties:
     dbusername: "<dbusername>"
     dbpassword: "<dbpassword>"
+    dbwalletpassword: "<wallet-password>"
     dburl: "<dburl_dns>"
     poolsize: 4
     lapdata_info: "BEGIN insert INTO \"LAPDATA\" (ID, \"DATA\") VALUES (SYS_GUID(), :body); END;"
     sessiondata_info: "BEGIN insert INTO \"SESSION\" (ID, CREATED_ON, VERSION, DATA) VALUES (SYS_GUID(), SYSTIMESTAMP, '0.1', :body); END;"
     telemetrydata_info: "BEGIN insert INTO \"TELEMETRY\" (ID, \"DATA\") VALUES (SYS_GUID(), :body); END;"
     motiondata_info: "BEGIN insert INTO \"MOTION\" (ID, DATA) VALUES (SYS_GUID(), :body); END;"
-    testdata_info: "BEGIN INSERT INTO \"DEVICE\" (M_TIMESTAMP, M_GAMEHOST, M_DEVICENAME, M_DEVICEIP) SELECT to_timestamp('1970-01-01 00','yyyy-mm-dd hh24') + to_number(JSON_VALUE(:body, '$.m_timestamp'))/1000/60/60/24, JSON_VALUE(:body, '$.m_gamehost'), JSON_VALUE(:body, '$.m_devicename'), JSON_VALUE(:body, '$.m_deviceip') FROM DUAL; exception when dup_val_on_index then UPDATE \"F1SIM-DEVICE\" set M_TIMESTAMP = to_timestamp('1970-01-01 00','yyyy-mm-dd hh24') + to_number(JSON_VALUE(:body, '$.m_timestamp'))/1000/60/60/24, M_DEVICEIP = JSON_VALUE(:body, '$.m_deviceip') where M_GAMEHOST = JSON_VALUE(:body, '$.m_gamehost') and M_DEVICENAME = JSON_VALUE(:body, '$.m_devicename'); END;"
+    testdata_info: "BEGIN INSERT INTO \"DEVICE\" (M_TIMESTAMP, M_GAMEHOST, M_DEVICENAME, M_DEVICEIP) SELECT to_timestamp('1970-01-01 00','yyyy-mm-dd hh24') + to_number(JSON_VALUE(:body, '$.m_timestamp'))/1000/60/60/24, JSON_VALUE(:body, '$.m_gamehost'), JSON_VALUE(:body, '$.m_devicename'), JSON_VALUE(:body, '$.m_deviceip') FROM DUAL; exception when dup_val_on_index then UPDATE \"DEVICE\" set M_TIMESTAMP = to_timestamp('1970-01-01 00','yyyy-mm-dd hh24') + to_number(JSON_VALUE(:body, '$.m_timestamp'))/1000/60/60/24, M_DEVICEIP = JSON_VALUE(:body, '$.m_deviceip') where M_GAMEHOST = JSON_VALUE(:body, '$.m_gamehost') and M_DEVICENAME = JSON_VALUE(:body, '$.m_devicename'); END;"
     laptimedata_info: "BEGIN insert INTO \"LAPTIME\" (ID, \"DATA\") VALUES (SYS_GUID(), :body); END;"
 
 local:

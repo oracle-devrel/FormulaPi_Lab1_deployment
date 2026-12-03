@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.9.xsd">
+  <!-- Use the connected schema; exported SXML indexes retain SIMDEV internally. -->
+  <changeSet id="26ai-session-index" author="FormulaPi" failOnError="true">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="SESSION_PK"/></not></preConditions>
+    <createIndex indexName="SESSION_PK" tableName="SESSION" unique="true"><column name="DATA$m_gamehost"/><column name="DATA$m_session"/></createIndex>
+  </changeSet>
+  <changeSet id="26ai-motion-index" author="FormulaPi" failOnError="true">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_MOTION_1"/></not></preConditions>
+    <sql>CREATE SEARCH INDEX IDX_MOTION_1 ON MOTION(DATA) FOR JSON PARAMETERS ('SEARCH_ON NONE DATAGUIDE ON CHANGE ADD_VC')</sql>
+  </changeSet>
+  <changeSet id="26ai-lapdata-index" author="FormulaPi" failOnError="true">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_LAPDATA_1"/></not></preConditions>
+    <sql>CREATE SEARCH INDEX IDX_LAPDATA_1 ON LAPDATA(DATA) FOR JSON</sql>
+  </changeSet>
+  <changeSet id="26ai-telemetry-index" author="FormulaPi" failOnError="true">
+    <preConditions onFail="MARK_RAN"><not><indexExists indexName="IDX_TELEMETRY_1"/></not></preConditions>
+    <sql>CREATE SEARCH INDEX IDX_TELEMETRY_1 ON TELEMETRY(DATA) FOR JSON</sql>
+  </changeSet>
+</databaseChangeLog>

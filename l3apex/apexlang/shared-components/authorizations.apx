@@ -1,0 +1,21 @@
+authorization administration-rights (
+    name: Administration Rights
+    type: plSqlFunctionBody
+    settings {
+        plsqlFunctionBody: return true;
+    }
+    error {
+        errorMessage: Insufficient privileges, user is not an Administrator
+    }
+)
+
+authorization authenticated-users (
+    name: Authenticated Users
+    type: plSqlFunctionBody
+    settings {
+        plsqlFunctionBody: return apex_authentication.is_authenticated;
+    }
+    error {
+        errorMessage: Sign in to access this page.
+    }
+)

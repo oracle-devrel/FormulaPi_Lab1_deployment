@@ -1,267 +1,89 @@
+# Import and configure the LiveLaps APEX application
 
-# Import and customize Oracle APEX app
+Estimated time: 30-45 minutes. Complete Lab 1 first. You need an APEX workspace mapped to the schema that owns LAPTIME, on **Oracle Autonomous AI Database 26ai** with **APEX 26.2.1 or newer**.
 
-## Introduction
+![Manual APEX application import through App Builder](images/apexlang-workflow.png)
 
-In this section, we will be discussing the creation of a presentation layer for our eSports data. To accomplish this, we will be utilizing Oracle's Lowcode environment known as APEX. APEX is an extremely powerful tool that simplifies and accelerates the development lifecycle due to its What-You-Write-Is-What-You-Get (WYWASIG) interface.
+## Task 1: Import the application
 
-Throughout this section, we will explore how to import an application into APEX and personalize it using CSS and SQL conditional formatting. This will allow us to create a visually appealing and user-friendly interface for our eSports data, making it easily accessible and understandable for anyone who needs to interact with it. With APEX, we can streamline the development process and focus on delivering a top-quality product that meets the needs of our users.
+1. Download [APEXapps.zip](files/APEXapps.zip). This is an **APEXlang application ZIP** containing `application.apx`, page/shared-component definitions, static files and deployment metadata. Upload the ZIP directly; do not extract it for the App Builder import.
+2. Open the `apex_url` stack output and log in to workspace **LIVELAPS**, developer **SIMUSER**, using the schema password supplied in Lab 1, or your configured names. A first-time developer must change their password. Retain that APEX password securely for subsequent logins. Changing the APEX workspace password does not change the database schema password used by ingestion. After signing in, select **LIVELAPS** if the workspace selector is displayed.
 
-Estimated Time: 40 minutes
+   ![Select the LIVELAPS workspace after signing in](images/6APEXWorkspaceLogin.png)
 
-### Objectives
+3. Select **App Builder > Import**, upload **APEXapps.zip** as an application export, and keep **Application, Page or Component Export** selected with character set **Unicode UTF-8**. Select **Next**. If **ORDS REST Enabled Schema Required** appears, select **SIMUSER**, retain URL mapping **simuser** (or your configured schema/mapping), and select **REST Enable Schema**. APEXlang import requires a REST-enabled schema associated with the workspace. On **Import Application**, select the Lab 1 parsing schema and an unused application ID, for example **110**. The package default is app **100**, alias **LIVELAPS-100**, workspace **LIVELAPS**, schema **SIMUSER**. Adjust these for your environment. Importing over an existing application replaces its definition.
 
-In this lab, you will learn how to:
+   ![Current App Builder with the Import action](images/7APEXImport.png)
 
-* Import APEX app
-* Use CSS to customize the look
+   ![Import an application package in App Builder](images/4appImport.png)
 
-### Prerequisites
+   ![APEXlang ZIP selected for import](images/4importDrag.png)
 
-This lab assumes you have:
+4. Review the **Import Application** options. Keep **Run and Build Application** selected, and choose **Auto Assign New Application ID** or **Change Application ID** with an unused ID. The screenshots use temporary validation app **120**. Select **Import Application** and wait for **Application Imported**. The Lab 1 database tables must already exist.
 
-* An Oracle Cloud account
-* All previous labs successfully completed
-* APEX workspace login details
+   ![APEXlang import options with parsing schema and application ID](images/4importInstall.png)
 
-### What is an APEX Workspace?
+   ![Application successfully imported](images/4appInstalled.png)
 
-An APEX Workspace is a logical domain where you define APEX applications. Each workspace is associated with one or more database schemas (database users) which are used to store the database objects, such as tables, views, packages, and more. These database objects are generally what APEX applications are built on top of.
+5. Select **Run Application** and sign in as the configured APEX workspace user.
 
-## Task 1: Install custom app in Oracle APEX
+The application includes Universal Theme **26.2**, compatibility mode **26.1 to 26.2**, authenticated-user authorization on its non-public pages, an accessible driver row header and an empty-results message. Its styling uses the embedded `livelaps.css` and Universal Theme fonts/icons; no external CSS upload is required.
 
-1. Download "Formula-Pi" APEX app [files](https://git.opcvr.tech/esports/dataingestion/-/raw/main/apexfiles/apexapps.zip?inline=false)
-2. From Resource Manager Output copy APEX direct link and past the URL in your browser  
-    ![APEX Resource Manager Output URL](images/orm-apex-url.png)
-3. Log in to your Oracle APEX instance.  
-   ![APEX workspace login](images/6APEXWorkspaceLogin.png)
-4. Click _App Builder_ > _Import_  
-![import to AppBuilder](images/4importAppBuilder.png)
-5. Drag and drop _f100.sql_ into the dotted box from your local unzipped appexapps.zip
-![Import Drag](images/4appImport.png)
-6.  Click _Next_ to import the file
- ![Import Step](images/importStep.png)  
-7. Click _Next_ for install options
-8. Leave all others as default
-9. Click _Install Application_
-   ![Import Install](images/4importInstall.png)
+## Task 2: Run and verify
 
-### Access your APEX app
+Run the imported application and sign in with the configured APEX workspace user.
 
-1. Click _Run_ Application
-   ![Run Command](images/run.png)
-2. Sign in as APEX user
-![Import and install](images/5logIn.png)
-1. In the “Track” form field enter the name of the track that you have been racing on. This is the name of the track that the Game sets. Press Enter
-2. A simple Leaderboard report is created  
-![importInstall](images/5dashboardVanila.png)
-1. You can view the SQL used to create the Leaderboard in the footer region, or by editing the page
-2. Explanation of the SQL:
-    1. Extracts Laptime data based on the track you selected in the form. The data is then ranked and formatted for display.
-    2. Extract Laptime Data: Selects the Lap Timing from the “LAPTIME” table, including the Session data and filters based on the Selected Track (:p1_track) on the Game Version being 2022 and only Valid Laps.
-    3. Rank Lap times: Lap times have 3 rankings in this case
-    4. Session Rank. If you do 5 laps in one “session”, this will be the order of the timing for that session only.
-    5. Event Rank. This will be a ranking for ALL sessions for each Gamehost.
-    6. Driver Rank provides a ranking of laptimes for a given driver’s name. In this case we are defaulting to “Driver” (and Team Name).
-    7. To update the Leaderboard report and leverage the Ranking as a filter, you can set the WHERE clause here: (Un comment the WHERE)
+![LiveLaps application sign-in](images/5logIn.png)
 
-The next section formats the Fields for display. Laptimes are in Milliseconds and need to be converted to Minutes:Seconds.Milliseconds. Sector Times are formatted to 3 decimal places. Gap & Interval are calculated based on the time difference between the fastest time (GAP) and the previous time (INTERVAL).
+Choose a **Track**, **Game version** and optional **Gamehost**, then select **Apply filters**. Changing a control does not submit the page until the button is pressed. The default game year is **2022**; select **2021** for that decoder's data.
 
-## Task 2: Add CSS to Application
+With no valid matching laps, the report displays **No valid laps match these filters.** Complete Lab 2's replay or drive a valid lap to populate the report.
 
-### Duplicate core App
+![Leaderboard with no matching laps](images/5dashboardVanila.png)
 
-1. Click to Edit the Application from the App Builder page
-2. Click _Copy this Application_
-![Copy application](images/copyThisApplication.png)
-3. Add Name : 
-```
-<copy>Livelaps HOL+CSS</copy>
-```
+![Leaderboard populated with synthetic validation laps](images/5dashboardWithData.png)
 
-4. Click _Next_  
-![Click next to copy application](images/copyApp.png)
-1. Click _Copy Application_  
-![Final click on copy application](images/copyApplication.png)
-1. New Application is loaded into the App Builder Edit Application Page
+The leaderboard query:
 
-### Upload CSS files
+- Filters by track, game version and optional gamehost; excludes invalid laps and zero/negative times.
+- Ranks laps globally and within each gamehost/session. Tied times share position; host/session/lap/ID stabilize their display order.
+- Shows the gap from the fastest lap and interval from the previous displayed lap. Minutes continue beyond an hour and decimal formatting is independent of database NLS settings.
+- Uses gamehost as the driver label. The lab model has no driver-registration relationship; the team code `rbr` is illustrative.
+- Keeps report data HTML-escaped.
 
-1. Click _Shared Components_
-![Shared Components](images/sharedComponent.png)
-2. Click _Static Application Files_ under “Files and Reports”
-![staticApplication](images/staticApplicationFiles.png)
-   Click _Create File_
-3. Drag or Choose _apex-hol-min.css_ from you local folder
-![staticApplication](images/apexHOLMinCSS.png)
-1. You can review the CSS here, but for now click _Save Changes_ and back to _Static Application Files_
-![staticApplication](images/apexHOLMinCSSCreated.png)
-1. Repeat same process for _Livelaps HOL.css_
-![staticApplication](images/liveLapsHOLCreated.png)
-1. Great Work! Note that APEX created _MIN_ version of the Livelaps HOL css file.
-![staticApplicationFileView](images/staticApplicationFilesView.png)
-1. Please make note of following two URL's - we will need them later.
-   * _apex-hol-min.css_ file. URL =`#APP_IMAGES#apex-font-min.css`
-   * _LiveLaps HOL.css_ file. URL = `#APP_FILES#Livelaps HOL.css`
+Check login/logout, empty results, both supported game years, multiple hosts and tied lap times. Test a desktop viewport and a narrow mobile viewport: controls should stack and the report should scroll horizontally without widening the page. Compare displayed values with the readable [leaderboard query](application/leaderboard.sql).
 
-## Task 3:  Apply CSS Template to your app
+Run **App Builder > Utilities > Advisor** across all pages and resolve any destination-specific findings. Under **Shared Components > Themes > Universal Theme (42)**, confirm the theme is current for the installed APEX release. Autonomous AI Database manages the APEX/ORDS service versions.
 
-1. From Shared Components Screen click _Themes_ under “User Interface”
-![Themes](images/themes.png)
-2. Click _Universal Theme – 42*_ to edit the Theme
-![Universal theme](images/universalTheme.png)
-3. Click Styles
-![Styles](images/styles.png)
-4. Click Add Style
-![Add Style](images/addStyle.png)
-5. Enter following details:
-   * Name:
-        ```
-        <copy>eSports</copy>
-        ```
+The optional live Oracle regression test and local build commands are described in the [README](../README.md#build-and-validate).
 
-   * Is Current. Switch ON
-   * Add CSS to File URLs
-        ```
-        <copy>#APP_IMAGES#apex-font-min.css</copy>
-        ```
+## Task 3: Customize the leaderboard
 
-1. Click Create
-   ![Style name and settings](images/styleName.png)
-2. Click Apply Changes
-   ![Apply Changes](images/applyChanges.png)
+Copy the application in App Builder before experimenting. From the application home page, select **Copy Application**, enter an unused ID and a name, review the summary, then create your workshop copy.
 
-## Task 4: Changing App formatting to our Custom CSS
+![Identify a separate application copy for customization](images/copyApp.png)
 
-1. Click _Shared Components_  
-    ![Shared Components Icon](images/sharedComponentsIcon.png)
-2. Click _User Interface Attributes_ under “User Interface”
-    ![User Interface Attributes](images/userInterfaceAttributes.png)
-3. Scroll to CSS and enter the Reference (URL) into the File URLs box:
-        ```
-        <copy>#APP_FILES#Livelaps HOL.css</copy>
-        ```
+![Review the application-copy options](images/copyApplication.png)
 
-![Reference URL](images/referenceURL.png)
-4. Click _Apply Changes_
-5. Click _Run_  to see how our dashboard looks now
-![Reference URL](images/formattedLeaderboard.png)
+Edit the embedded `livelaps.css` under **Shared Components > Static Application Files**, or use Theme Roller. The application File URLs reference is `#APP_FILES#livelaps.css`.
 
-## Task 5: Styling our Leaderboard App
+![Current static application files include the bundled stylesheet and icons](images/staticApplicationFilesView.png)
 
-1. From the Edit Application in the App Builder page
-2. Select Page _1 – Home_ to open in Edit Mode
-![Reference URL](images/appHome1-Home.png)
-3. Set the Page Template under _Appearance_ to be Minimal (Ultra light) from the drop down. This selects our minimal custom page template
-![Minimal Appearance](images/minimal.png)
-4. In the CSS Classes under _Appearance_ enter eSports
-5. 	Click Save  
-![CSS Classes](images/cssClasses.png)
-6. We don’t need a Breadcrumb bar, so this can be deleted,  Select Livelaps HOL under Breadcrumb Bar and delete it (right click > delete, or press delete key)
-![Breadcrumb Delete](images/Breadcrumbbar.png)
-7. Click Save
+![Edit the embedded LiveLaps stylesheet](images/cpyCSS.png)
 
-## Task 6: Implementing dynamic CSS to our Leaderboard App
+![Application CSS file reference](images/referenceURL.png)
 
-1. To format the Leaderboard let's include CSS inside our SQL. We can use conditional formatting in the SELECT statement and use columns as CSS directives.
-        ```sql
-        <copy>SELECT DISTINCT RANK() OVER (ORDER BY lt) P,M_SESSION, M_LAP LAP, LT,session_rank, event_rank, driver_rank, short_driver,team,  
-        to_char(extract(MINUTE FROM numtodsinterval(LT/1000, 'SECOND')), 'fm0') || ':' || to_char(extract(SECOND FROM numtodsinterval(LT/1000, 'SECOND')), 'fm00.000') lap_time_dsp,
-        to_char(S1/1000, 999.999) S1, to_char(S2/1000, 999.999) S2, to_char(S3/1000, 999.999) S3,
-        CASE WHEN (LT- (MIN(LT) OVER ()))  = 0 THEN  ''
-        ELSE to_char((LT- (MIN(LT) OVER () ))/1000, '999.999') END as gap,
-        CASE WHEN NVL((LT - lag(lt,1) OVER (ORDER BY lt))/1000, 0)  = 0 THEN  ''
-        ELSE to_char(NVL((LT - lag(lt,1) OVER (ORDER BY lt))/1000, 0), '999.999') END as interval, 
-        CASE WHEN S1 > min(S1) OVER () THEN    'time-yellow' ELSE    'time-purple' END as s1_col,
-        CASE WHEN S2 > min(S2) OVER () THEN    'time-yellow' ELSE   'time-purple' END as s2_col,
-        CASE WHEN S3 > min(S3) OVER () THEN    'time-yellow' ELSE   'time-purple' END as s3_col,
-        '<span class="l_vert txt-' || TEAM ||'"></span><span class="drivern txt-wht u-textUpper hidden-md-down">&nbsp;' || DRIVER || '</span><span class="drivern txt-wht u-textUpper hidden-lg-up">&nbsp;' || SHORT_DRIVER || '</span>' Driver
-        FROM 
-        (
-        SELECT l.M_SESSION, l.M_GAMEHOST, l.TRACKID, l.M_LAP M_LAP, l.S1, l.S2, l.S3, l.LT,
-        RANK() OVER (PARTITION BY l.m_session ORDER BY LT) session_rank,
-        RANK() OVER (PARTITION BY l.m_gamehost ORDER BY LT) event_rank,
-        RANK() OVER (PARTITION BY 'driver' ORDER BY LT) driver_rank,
-        'Driver' driver, 'DRI' SHORT_DRIVER, 'rbr' team,  0 R_STATUS
-        FROM (
-            SELECT l."DATA$m_session" M_SESSION,
-            l."DATA$m_gamehost" M_GAMEHOST,
-            l."DATA$m_trackid" TRACKID,
-            l."DATA$lap_num" M_LAP,
-            l."DATA$sector1_in_ms" S1,
-            l."DATA$sector2_in_ms" S2,
-            l."DATA$sector3_in_ms" S3,
-            l."DATA$lap_time_in_ms" LT
-            FROM "LAPTIME" l
-            WHERE 
-            l."DATA$m_trackid" = :P1_TRACK  -- Filter by Track
-            AND l."DATA$m_packet_format" = 2022  -- Filter by Game Version
-            AND l."DATA$invalid_lap" = 0 -- Filter by Valid Laps (0) or remove alltogether for ALL laps
-        ) l
-        )
-        ORDER BY P
-        FETCH FIRST 20 ROWS ONLY;</copy>
-        ```
+Use report **HTML Expression** templates for layout, keeping dynamic driver/host values escaped. Do not concatenate unescaped telemetry or user values into HTML.
 
-2. Click on _Leaderboard_ and paste above SQL statement into _Source_ > _SQL Query_ (Right hand side of your screen)
-![Updated SQL](images/sqlUpdate.png)  
-1. Expand Leaderboard Region _Columns_  
-![Leaderboard Objects](images/leaderboardObjects.png)  
-1. Click _DRIVER_ column
-2. Scroll to Escape Special Characters under “Security” and switch OFF  
-![Security](images/security.png)  
-1. Click _S1_ Column
-2. Scroll to HTML Expression under “Column Formatting” and use this code:
-        ```
-        <copy><span class="laptime #S1_COL#">#S1#</span></copy>
-        ```
-3. Repeat for _S2_ and _S3_ Columns  
+![Driver-column security keeps special-character escaping enabled](images/security.png)
 
-* _S2_:
-        ```css
-        <copy><span class="laptime #S2_COL#">#S2#</span></copy>
-        ```
-* _S3_:
-        ```css
-        <copy><span class="laptime #S3_COL#">#S3#</span></copy>
-        ```
 
-    ![Column Formatting](images/columnFormatting.png)
+To inspect the report SQL, open **Page 1 > Leaderboard > Source > SQL Query** in Page Designer.
 
-9. Click _Save_
-10. We don’t need all the columns in our Leaderboard, so go ahead and hide the following:  
-    * Hide LT and Team  
-    * Hide `S1_COL`, `S2_COL`, `S3_COL`  
-    ![Hiding Column](images/hide.png)  
+![Current leaderboard query in Page Designer](images/6leaderboardSQLQuery.png)
 
-You can re-run your Leaderboard App to see what progress you made! _Don’t forget to set your chosen track_  
-    ![Progress](images/progress.png)  
-
-## Task 7: Tidy up - Let's get rid of the Gridline
-
-1. From the Edit Application in the App Builder page
-2. Select Page _1 – Home_ to open in Edit Mode  
-![Reference URL](images/appHome1-Home.png)
-3. Click the Leaderboard Region
-4. Scroll down to _Appearance_ section and click on _Template Options_ button  
-![Reference Appearance Tab](images/appearance.png)
-5. Click Style Drop Down and choose “Remove Borders”. Click _OK_  
-![Remove Boarders](images/removeBoarders.png)
-6. With Leaderboard Region still selected, click Attributes Tab  
-![Reference Appearance Tab](images/appearanceTab.png)
-7. Click _Template Options_ button under _Appearance_ to open the options popup
-8. Set Row Highlighting to _Disable_  
-![Reference Highlight](images/rowHighlight.png)
-9. Set Report Border to _No Borders_
-10. Click _OK_
-11. Click _Save_
-12. Done! Run your dashboard!  
-   ![Well Done](images/final.png)
-
-This completes the labs. WELL DONE!
+Export the accepted application through **App Builder > Export/Import > Export**, selecting **Format: APEXlang**. This downloads the application ZIP with its definitions and static files.
 
 ## Acknowledgements
 
-* **Author/Contributors** -  Stuart Coggins, Wojciech Pluta, Jason Lowe
-* **Contributor** - Oracle LiveLabs Team
-* **Last Updated By/Date** - Wojciech, May 2023
+Original authors: Stuart Coggins, Wojciech Pluta, Jason Lowe and the Oracle LiveLabs team.

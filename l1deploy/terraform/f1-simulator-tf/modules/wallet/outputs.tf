@@ -1,5 +1,6 @@
 output "content" {
-  value = oci_database_autonomous_database_wallet.wallet.content
+  sensitive = true
+  value     = oci_database_autonomous_database_wallet.wallet.content
 }
 
 output "directory" {

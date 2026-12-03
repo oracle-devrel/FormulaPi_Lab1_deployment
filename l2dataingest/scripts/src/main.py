@@ -90,7 +90,7 @@ class PacketUDPRequestHandler(socketserver.DatagramRequestHandler):
         header = None
         key = None
         try:
-            data = self.rfile.read(2048).strip()
+            data = self.rfile.read(65535)
             header = PacketHeader.from_buffer_copy(data)
             key = (header.m_packet_format, header.m_packet_version, header.m_packet_id, header.m_game_major_version, header.m_game_minor_version)
             packet = find_packet_by_bestfit(key,data)
@@ -135,10 +135,10 @@ def consume_packet(handler):
     global config
     global FORWARD_TYPE
     properties = config[STORE_TYPE]['properties']
-    connection = pika.BlockingConnection(pika.ConnectionParameters(host=properties['host'], heartbeat=600, blocked_connection_timeout=300))
+    connection = pika.BlockingConnection(pika.ConnectionParameters(host=properties['host'], credentials=pika.PlainCredentials(properties['rmqusername'], properties['rmqpassword']), heartbeat=600, blocked_connection_timeout=300))
     channel = connection.channel()
     # declare our queues
-    # channel.queue_declare(queue='PacketData')
+    channel.basic_qos(prefetch_count=1)
     logging.info('Starting listener on '+STORE_TYPE+'@'+properties['host'])
     for method_frame, props, data in channel.consume('PacketData'):
         logging.debug("Received packet: "+props.headers['location']);
@@ -153,10 +153,15 @@ def consume_packet(handler):
                     packet = HEADER_FIELD_TO_PACKET_TYPE[key].from_buffer_copy(data)
             else:
                 packet = data
-            handler.insert(config[FORWARD_TYPE]['properties'][props.headers['location']+'data_info'], [packet])
-        except Exception as ex:
-            logging.error(ex)
-        channel.basic_ack(method_frame.delivery_tag)
+            result = handler.insert(config[FORWARD_TYPE]['properties'][props.headers['location']+'data_info'], [packet])
+            if result != 1:
+                raise RuntimeError('Forwarding failed; retaining message for retry')
+        except Exception:
+            logging.exception("Forwarding failed")
+            channel.basic_nack(method_frame.delivery_tag, requeue=True)
+            time.sleep(1)
+        else:
+            channel.basic_ack(method_frame.delivery_tag)
     connection.close()
 
 # options are none, oracledb, local, rabbitmq, oss
@@ -497,7 +502,7 @@ def process_laptime(lapdata):
         laptimePacket["m_session"] = lapdata["m_session"]
         laptimePacket["m_gamehost"] = lapdata["m_gamehost"]
         laptimePacket["m_trackid"] = trackName
-        laptimePacket["m_packet_format"] = VERSION
+        laptimePacket["m_packet_format"] = int(VERSION)
         laptimePacket["lap_num"] = lapNumber
         laptimePacket["lap_time_in_ms"] = lapdata["m_last_lap_time_in_ms"]
         laptimePacket["sector1_in_ms"] = sector1_time

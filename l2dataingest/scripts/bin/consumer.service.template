@@ -4,7 +4,7 @@ After=network.target network-online.target rabbitmq-server.service sshd.service
 Wants=network-online.target
  
 [Service]
-ExecStart=<F1SIM_HOME>/bin/run_consumer.sh
+ExecStart=/usr/bin/bash <F1SIM_HOME>/bin/run_consumer.sh
 WorkingDirectory=<F1SIM_HOME>
 StandardOutput=inherit
 StandardError=inherit

@@ -1,0 +1,45 @@
+page 10010 (
+    name: About
+    alias: HELP
+    title: About
+    pageGroup: @administration
+    appearance {
+        pageTemplate: @/standard
+        templateOptions: #DEFAULT#
+    }
+    navigation {
+        cursorFocus: firstItemOnPage
+        warnOnUnsavedChanges: false
+    }
+    security {
+        authorizationScheme: @authenticated-users
+    }
+    help {
+        helpText: All application help text can be accessed from this page. The links in the "Documentation" region give a much more in-depth explanation of the application's features and functionality.
+    }
+    config {
+        buildOption: @feature-about-page
+    }
+
+    region about-page (
+        name: About Page
+        type: staticContent
+        source {
+            htmlCode: The F1 LiveLaps application is used to display the leaderboard information. The generic leaderboard on Page 1 (HomePage) requires a track name to be selected. If you are running multiple gamehosts, as defined in your Pi YAML, you will need to specify the gamehost IF you require a leaderboard for that seat.
+        }
+        layout {
+            sequence: 20
+            slot: body
+        }
+        appearance {
+            template: @/content-block
+            templateOptions: [
+                #DEFAULT#
+                t-ContentBlock--padded
+                t-ContentBlock--h1
+                t-ContentBlock--lightBG
+            ]
+        }
+    )
+
+)

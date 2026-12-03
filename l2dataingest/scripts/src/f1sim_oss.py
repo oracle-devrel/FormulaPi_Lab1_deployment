@@ -22,7 +22,6 @@ class OSSWriter(PacketWriter):
         logging.debug('OSS Configuration')
         logging.debug(self.broker)
         logging.debug(self.ossusername)
-        logging.debug(self.osspassword)
         logging.info("Sending to " + self.broker);
 
         self.producer = KafkaProducer(bootstrap_servers=self.broker,

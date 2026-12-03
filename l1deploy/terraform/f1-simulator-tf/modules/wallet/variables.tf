@@ -3,6 +3,6 @@ variable "wallet_password" {
   sensitive = true
 }
 variable "wallet_install_dir" {
-  type = string
+  type    = string
   default = ".local"
 }

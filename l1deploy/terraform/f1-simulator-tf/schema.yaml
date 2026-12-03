@@ -1,9 +1,9 @@
 # Copyright (c) 2020, Oracle and/or its affiliates. All rights reserved.
 # Licensed under the Universal Permissive License v 1.0 as shown at https://oss.oracle.com/licenses/upl.
 title: "F1 Simulator Resource Manager Stack"
-stackDescription: "F1SIM"
+stackdescription: "F1SIM"
 schemaVersion: 1.1.0
-version: "20200301"
+version: "20261203"
 locale: "en"
 
 variableGroups:
@@ -14,7 +14,6 @@ variableGroups:
     - region
     - compartment_ocid
     - INSTALL_HOME
-    - install_jdk11
     - freeform_tags
     - instance_ad_number
     - instance_count
@@ -30,8 +29,6 @@ variableGroups:
     visible: true  
     variables:
     - customer_contacts
-    - package_baseurl
-    - package_install
 
   - title: "Compute Instance Provisioning"
     visible: true  
@@ -42,6 +39,7 @@ variableGroups:
     - instance_flex_ocpus
     - instance_flex_memory_in_gbs
     - ssh_public_keys
+    - ssh_cidr_block
     - local_cidr_block
 
   - title: "Autonomous Database Provisioning"
@@ -50,8 +48,12 @@ variableGroups:
     - create_database
     - ADB_NAME
     - IS_FREE_TIER
+    - db_version
     - autonomous_database_type
+    - autonomous_database_compute_model
+    - autonomous_database_compute_count
     - autonomous_database_cpu_core_count
+    - autonomous_database_data_storage_size_in_gb
     - autonomous_database_data_storage_size_in_tbs
     - database_compartment
     - database
@@ -85,8 +87,8 @@ variables:
   ADMIN_PASSWORD:
     type: password
     title: "ADMIN User Password"
-    description: "This is used access the APEX Admin Console and also used for dbwalletpassword in the Data Ingestion f1store.yaml configuration. - leave blank if random password is preferred"
-    required: false
+    description: "This is used access the APEX Admin Console and also used for dbwalletpassword in the Data Ingestion f1store.yaml configuration.; enter a known password for Resource Manager"
+    required: true
     visible: true
 
   APEX_WORKSPACE:
@@ -115,23 +117,9 @@ variables:
   DB_PASSWORD:
     type: password
     title: "Database User Password (for F1SIM)"
-    description: "This is also used for dbpassword in the Data Ingestion f1store.yaml configuration. - leave blank if random password is preferred"
-    required: false
-    visible: true
-
-  package_install:
-    type: string
-    title: "Package Install"
+    description: "This is also used for dbpassword in the Data Ingestion f1store.yaml configuration.; enter a known password for Resource Manager"
     required: true
     visible: true
-    default: "v1.0/f1-simulator-cloud-v5_0_0-2.tar.gz"
-
-  package_baseurl:
-    type: string
-    title: "Package Repo URL"
-    required: true
-    visible: true
-    default: "https://github.com/oracle-devrel/FormulaPi_Lab1_deployment/releases/download/"
 
   customer_contacts:
     type: string
@@ -209,7 +197,7 @@ variables:
   source_ocid:
     title: "Source Image"
     required: true
-    description: "Tested with Oracle Linux 8.6"
+    description: "Oracle Linux 8 x86_64 image; select one compatible with the shape"
     type: oci:core:image:id
     dependsOn:
       compartmentId: ${compartment_ocid}
@@ -242,7 +230,7 @@ variables:
 
   instance_flex_memory_in_gbs:
     title: "Compute Memory (GBs)"
-    Description: "Select memory required - Min: 6GB, Max: 24GB"
+    description: "Select memory required - Min: 6GB, Max: 24GB"
     type: number
     minimum: 8
     maximum: 32
@@ -250,7 +238,7 @@ variables:
 
   instance_flex_ocpus:
     title: "Compute OCPUs"
-    Description: "Select OCPUs required - Min: 1, Max: 4"
+    description: "Select OCPUs required - Min: 1, Max: 4"
     type: number
     minimum: 1
     maximum: 4
@@ -261,7 +249,45 @@ variables:
 
   local_cidr_block:
     title: "Local CIDR Block"
-    Description: "Secures network access to the Compute Instance from this local CIDR block."
-    default: "0.0.0.0/0"
+    description: "Secures network access to the Compute Instance from this local CIDR block."
     type: string
+    required: true
 
+
+  ssh_cidr_block:
+    title: "SSH source CIDR"
+    description: "Must allow Resource Manager worker egress during provisioning; restrict afterwards."
+    type: string
+    default: "0.0.0.0/0"
+  db_version:
+    title: "Database version"
+    type: string
+    required: false
+    default: "26ai"
+    description: "Oracle AI Database 26ai; confirm availability in the selected region."
+
+  autonomous_database_compute_model:
+    type: enum
+    title: "Paid database compute model"
+    default: "ECPU"
+    enum: [ECPU, OCPU]
+    description: "Use ECPU for current deployments. Always Free has fixed 2-ECPU capacity."
+    visible:
+      not: [IS_FREE_TIER]
+  autonomous_database_compute_count:
+    type: integer
+    title: "Paid database ECPUs"
+    default: 2
+    minimum: 2
+    visible:
+      not: [IS_FREE_TIER]
+
+  autonomous_database_data_storage_size_in_gb:
+    type: integer
+    title: "Paid database storage (GB)"
+    default: 20
+    minimum: 20
+    required: false
+    description: "Default 20 GB. Takes precedence over TB; Always Free storage is fixed at 20 GB."
+    visible:
+      not: [IS_FREE_TIER]

@@ -1,105 +1,69 @@
-# Backend deployment with Oracle Resource Manager
+# Deploy the FormulaPi backend with OCI Resource Manager
 
-## About this Workshop
+Estimated time: 20-30 minutes, excluding cloud provisioning.
 
-In this workshop, we will focus on setting up the backend infrastructure for our game data.
+You need an OCI account with permission to create a VCN, compute instance and Autonomous AI Database in the target compartment. Compute may incur charges.
 
-### Objectives
+![Deployment architecture and network boundaries](images/architecture.png)
 
-In this workshop, you will learn how to:
+The VM is in a public subnet. ADB and its APEX service use managed public endpoints outside that VCN. The stack creates an internet gateway and an NSG for SSH and UDP ingestion.
 
-* Configure and deploy custom stack using Resource Manager
-* (Optional) Execute the Liquibase in OCI Shell
+## Task 1: Download the stack
 
-Estimated Workshop Time: 20 minutes
+Download [f1-simulator-tf.zip](terraform/f1-simulator-tf.zip) from the branch you intend to deploy. In OCI Console, open **Developer Services > Resource Manager > Stacks > Create stack** and upload the ZIP. Select Terraform **1.5.x** (CLI 1.5.7).
 
-### Prerequisites
+The ZIP contains the Terraform modules, database model and ingestion source. To rebuild it locally, run `python scripts/build_packages.py` from the repository root.
 
-This lab assumes you have:
+## Task 2: Configure infrastructure
 
-* An Oracle account
+Choose the compartment and an Oracle Linux **8 x86_64** image compatible with the selected compute shape. **VM.Standard.E4.Flex, 1 OCPU and 8 GB RAM** is the VM default; availability varies by region. Supply an SSH public key and the game's public source IPv4 CIDR, for example `203.0.113.10/32` with your real address substituted. The VM's OCPU metric is separate from database ECPUs.
 
-## Task 1: Deploying Stack with Oracle Resource Manager
+The separate SSH CIDR must allow the Resource Manager worker to connect during installation. Its lab default is public SSH with key authentication; restrict it after deployment while allowing future provisioning jobs.
 
-1. Click [![Deploy to Oracle Cloud](https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg)](https://cloud.oracle.com/resourcemanager/stacks/create?region=home&zipUrl=https://github.com/oracle-devrel/FormulaPi_Lab1_deployment/releases/download/v1.0/f1-simulator-tf.zip)
+## Task 3: Configure the database
 
-   If you aren't already signed in, when prompted, enter the tenancy and user credentials.
+Use these database settings:
 
-2. Add your SSH key
-![ssh](images/addssh.png)
+| Setting | Value |
+| --- | --- |
+| Database | Oracle Autonomous AI Database 26ai |
+| Workload | Transaction Processing (`OLTP`) |
+| Compute | 2 ECPUs |
+| Storage | 20 GB |
+| Always Free | Enabled by default |
+| Compute/storage auto scaling | Disabled |
+| Connections | Mutual TLS with a database wallet |
 
-You can generate one using following commands
+Always Free has fixed capacity, supports up to 30 database sessions and allows up to two instances per tenancy, subject to available quota. It must be provisioned in the tenancy's home region. If quota is unavailable, disable **Always Free** to provision the same 2-ECPU/20-GB starting capacity as a paid database, and review the estimated cost before applying. See [Oracle's Always Free documentation](https://docs.oracle.com/en-us/iaas/autonomous-database-serverless/doc/autonomous-always-free.html).
 
-* Open to your .ssh folder for example:
-      `cd /home/user_name/.ssh/`  
-      `ssh-keygen -b 2048 -t rsa`
-* Enter file in which to save the key (/home/user_name/.ssh/id_rsa): _dataingestion_  
-* Run:  
-          `cat dataingestion.pub`  
+The stack sets `db_version = "26ai"`. Confirm that 26ai is available for the selected workload and region. GB storage takes precedence over the alternative TB input.
 
-## Task 2: Configuring the Stack
+To use an existing 26ai Autonomous AI Database, disable **Create New Database** and select it. Supply its actual ADMIN password and the existing schema password if the schema is already present.
 
-1. Review stack information, make any desired changes to user and password, then press _Next_.
-![Stack Configuration](images/stackconfig.gif)
+Set ADMIN and schema passwords that you can retain securely. Keep **DB_USER** and **DB_SCHEMA** equal (**SIMUSER** by default). Passwords must not contain SQL quotes or newlines. The APEX workspace defaults to **LIVELAPS**. Bootstrap creates missing accounts and preserves passwords for accounts that already exist.
 
-## Task 3: Executing Plan/Apply
+## Task 4: Plan and apply
 
-1. Run the _Plan/Apply_.
-![Plan/Apply](images/runapply.gif)
+Run **Plan**, inspect proposed resources and costs, then run **Apply**. The bootstrap installs the database model and checks that its six tables and four model indexes exist with no invalid views, functions or procedures. JSON search indexes are created in the connected schema; the bootstrap recompiles dependencies after Liquibase finishes.
 
-You may now **proceed to the next lab**
+Use the output `apex_url` to open App Builder and `ssh_command` to connect to the VM. Replace the example private-key path in `ssh_command` with the private key matching the public key you supplied. Database passwords are sensitive and are not printed in job logs; use the values supplied when creating the stack. For local Terraform with generated passwords, use `terraform output -raw admin_credentials` or `terraform output -raw dbpassword` privately. Protect Terraform state and restrict access to stack/state downloads.
 
-## (Optional Task) Intro for Liquibase
+Database bootstrap uses pinned SQLcl **25.4.0.346.1855** and Java **17/21**; it installs a checksum-verified Temurin Java 21 build if needed. The model deploys through Liquibase with its recorded checksums.
 
-Liquibase is a powerful database management tool that allows developers to easily manage and manipulate databases through a simple and intuitive interface. This tool is primarily used in the context of software development, and allows for efficient and streamlined database management, including tasks such as creating, updating, and deleting tables, as well as inserting, updating, and retrieving data.
+The ingestion source is installed at `/home/opc/FormulaPi_Lab1_deployment/l2dataingest/scripts`, together with `Wallet.zip`. Continue with [Lab 2: Data Ingestion](../l2dataingest/data-ingestion.md), then [Lab 3: APEX](../l3apex/import-custom-apex-app.md). Local build and validation commands are in the [README](../README.md#build-and-validate).
 
-One of the key features of Liquibase is its ability to handle complex data structures and relationships, making it well-suited for use in large and complex software projects. Additionally, it supports a wide range of database management systems, including MySQL, PostgreSQL, and Oracle, making it a versatile tool for developers working with a variety of different databases.
+## Optional: connect from Cloud Shell
 
-Another important aspect of Liquibase is its ability to handle database migrations. This means that it can automatically update the database schema as the software evolves, ensuring that the database remains in sync with the codebase and minimizing the risk of errors or data loss.
+```bash
+export ADBID='ocid1.autonomousdatabase...'
+read -r -s -p 'Wallet password: ' WPWD; printf '\n'
+oci db autonomous-database generate-wallet --autonomous-database-id "$ADBID" --password "$WPWD" --file wallet.zip
+unset WPWD
+sql -cloudconfig wallet.zip simuser@yourdbname_low
+```
 
-In summary, Liquibase is a powerful and versatile tool that simplifies the process of managing databases, making it an essential tool for any software developer. It allows for efficient management of complex data structures, supports a wide range of database management systems, and handles database migrations seamlessly. It's a great tool for those who are looking to streamline their development process and improve the efficiency of their software projects.
-
-## (Optional Task) Accessing DB Wallet in Cloud Shell
-
-Cloud Shell
-Copy OCID of of the Authonomous db
-in Shell  
-          ```
-          <copy>export ADBID =<paste your DBOCID here></copy>
-          ```
-
-Now set the name of the wallet as environment variable  
-          ```
-          <copy>export WNAME=wallet.zip</copy>
-          ```
-
-Lets now generate a wallet password as environment variable  
-          ```
-          <copy>export WPWD=<add your password here></copy>
-          ```
-
-lets run following to create a db connection with wallet and wallet password
-          ```
-          <copy>oci db autonomous-database generate-wallet --autonomous-database-id $ADBID --password $WPWD --file $WNAME</copy>
-          ```
-
-Finally, let connect to our db using
-          ```
-          <copy>sql -cloudconfig $WNAME simuser@<dbname>_low</copy>
-          ```
-
-To deploy the table, run the following command, specifying the path to the changelog file:
-          ```
-          <copy>liquibase --changeLogFile=changelog.xml update</copy>
-          ```
-
-You can also use the liquibase status command to see the status of the schema at any time
-          ```
-          <copy>liquibase --changeLogFile=changelog.xml status</copy>
-          ```
+Use a current SQLcl installation and keep the wallet private.
 
 ## Acknowledgements
 
-* **Author/Contributors** -  Stuart Coggins, Wojciech Pluta, Jason Lowe
-* **Contributor** - Oracle LiveLabs Team
-* **Last Updated By/Date** - <Wojciech, 05 2023>
+Original authors: Stuart Coggins, Wojciech Pluta, Jason Lowe and the Oracle LiveLabs team.

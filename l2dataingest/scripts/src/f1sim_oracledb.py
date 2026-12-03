@@ -1,58 +1,37 @@
-import cx_Oracle
-import sys
-import os
 import logging
-from pathlib import Path
+import os
+
+import oracledb
 from f1sim import PacketWriter
 
-home = str(Path.home())
 
 class OracleDatabaseConnection(PacketWriter):
     def __init__(self, parameters):
-        if sys.platform == 'win32':
-            cx_Oracle.init_oracle_client(lib_dir=os.getenv('ORACLE_HOME'))
-        self.dbusername = parameters['dbusername']
-        self.dbpassword = parameters['dbpassword']
-        self.poolsize = parameters['poolsize']
-        self.dburl = parameters['dburl']
-        logging.debug(os.getenv("TNS_ADMIN"))
-        logging.debug(self.dburl)
-        logging.debug(self.dbusername)
-        logging.debug(self.dbpassword)
-        logging.debug(self.poolsize)
-        logging.info("Sending to " + self.dbusername+"@"+self.dburl);
-        self.pool = cx_Oracle.SessionPool(self.dbusername, self.dbpassword, self.dburl, min=self.poolsize, max=self.poolsize, increment=1, threaded=True,getmode=cx_Oracle.SPOOL_ATTRVAL_WAIT)
+        wallet = os.environ.get("TNS_ADMIN")
+        options = {}
+        if wallet:
+            options.update(config_dir=wallet, wallet_location=wallet,
+                           wallet_password=parameters.get("dbwalletpassword"))
+        size = int(parameters["poolsize"])
+        self.pool = oracledb.create_pool(
+            user=parameters["dbusername"], password=parameters["dbpassword"],
+            dsn=parameters["dburl"], min=size, max=size, increment=1,
+            getmode=oracledb.POOL_GETMODE_WAIT, **options)
         self.pool.ping_interval = 120
         self.pool.timeout = 600
-        logging.info('Connection successful.')
+        logging.info("Oracle Database connection pool ready")
 
     def close_pool(self):
         self.pool.close()
-        logging.info('Connection pool closed.')
 
     def insert(self, location, parameters):
-        connection = None
-        retry = 3
-        while retry > 0:
+        for attempt in range(3):
             try:
-                connection = self.pool.acquire()
-                connection.autocommit = True
-                cursor = cx_Oracle.Cursor(connection)
-                cursor.execute(location,parameters);
+                with self.pool.acquire() as connection:
+                    connection.autocommit = True
+                    with connection.cursor() as cursor:
+                        cursor.execute(location, parameters)
                 return 1
-            except Exception as ex:
-                logging.error(ex)
-                retry = retry - 1
-            finally:
-                if connection != None:
-                    self.pool.release(connection)
-            logging.error("retries failed")
-
-def test_class():
-    parameters = { "dbusername" : "username", "dbpassword" : "password", "dburl" : "url" };
-    object = OracleDatabaseConnection(parameters)
-    logging.info(object.pool)
-    object.close_pool()
-
-if __name__ == '__main__':
-    test_class()
+            except oracledb.Error:
+                logging.exception("Database insert failed (attempt %s/3)", attempt + 1)
+        return 0

@@ -7,5 +7,5 @@ cd $F1SIM_HOME
 
 export FLASK_APP="$F1SIM_HOME/web/f1sim-dash.py"
 #export FLASK_ENV=development
-#nohup sudo -E flask run --host=0.0.0.0 --port=80 > /dev/null 2>&1 &
-flask run --host=0.0.0.0 --port=8080
+#nohup sudo -E flask run --host=127.0.0.1 --port=80 > /dev/null 2>&1 &
+flask run --host=127.0.0.1 --port=8080
